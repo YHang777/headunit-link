@@ -1,14 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Headunit Link</string>
-    <string name="about">Sends this phone\'s battery level and song lyrics to Open Headunit in the car, over the connection Android Auto already uses. No hotspot is needed.\n\nIt runs only while Android Auto is on the car screen. The rest of the time it is closed.\n\nFor lyrics, each song\'s title and artist go to lrclib.net using this phone\'s internet.</string>
-    <string name="run">Start with Android Auto</string>
-    <string name="unrestricted">Allow running without battery limits</string>
-    <string name="unrestricted_done">Battery limits are off for this app</string>
-    <string name="autostart">On Xiaomi, Black Shark and similar phones, also turn on Autostart for this app in the phone\'s settings.</string>
-    <string name="status_off">Not running. Starts with Android Auto.</string>
+    <string name="channel">Car link</string>
+
+    <string name="status_off">Not running</string>
     <string name="status_waiting">Waiting for the car</string>
     <string name="status_connected">Connected to the car</string>
-    <string name="status_failed">Could not start: another app uses the same port</string>
-    <string name="channel">Car link</string>
+    <string name="status_failed">Could not start</string>
+    <string name="detail_ready">Starts by itself when Android Auto connects.</string>
+    <string name="detail_disabled">Turned off. It will not start with Android Auto.</string>
+    <string name="detail_waiting">Android Auto is on. Open Headunit has not connected yet.</string>
+    <string name="detail_connected">Sending battery level and lyrics.</string>
+    <string name="detail_failed">Another app is using the same port.</string>
+
+    <string name="run">Start with Android Auto</string>
+
+    <string name="limits_title">Battery limits</string>
+    <string name="limits_text">Some phones stop apps in the background. Allow this one, so it keeps working during a drive.</string>
+    <string name="limits_action">Allow</string>
+
+    <string name="autostart_title">Autostart</string>
+    <string name="autostart_text">This phone may stop apps from starting by themselves. Turn on Autostart for Headunit Link in its settings.</string>
+    <string name="autostart_action">Open app settings</string>
+
+    <string name="about_title">What it does</string>
+    <string name="about_text">Sends this phone\'s battery level and song lyrics to Open Headunit in the car, over the connection Android Auto already uses. No hotspot is needed. It is closed whenever Android Auto is not on the car screen.</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_text">To find lyrics, each song\'s title and artist are sent to lrclib.net. Nothing else leaves the phone, except the battery level to the car.</string>
 </resources>

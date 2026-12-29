@@ -83,7 +83,7 @@ class LinkService : Service() {
         server = null
         connected(false)
         unregisterReceiver(carReceiver)
-        status = R.string.status_off
+        if (status != R.string.status_failed) status = R.string.status_off
         super.onDestroy()
     }
 

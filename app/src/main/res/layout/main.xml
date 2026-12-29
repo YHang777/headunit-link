@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingTop="20dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="24dp">
+
+        <TextView
+            style="@style/Heading"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="6dp"
+            android:text="@string/app_name"
+            android:textSize="28sp" />
+
+        <LinearLayout style="@style/Card" android:gravity="center_vertical" android:orientation="horizontal">
+
+            <View android:id="@+id/dot" android:layout_width="14dp" android:layout_height="14dp" android:background="@drawable/dot" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView android:id="@+id/status" style="@style/Heading" android:textSize="20sp" />
+
+                <TextView android:id="@+id/detail" style="@style/Body" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <Switch
+            android:id="@+id/run"
+            style="@style/Card"
+            android:fontFamily="sans-serif-medium"
+            android:minHeight="60dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:text="@string/run"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
+
+        <LinearLayout android:id="@+id/limits_card" style="@style/Card">
+            <TextView style="@style/Heading" android:text="@string/limits_title" />
+            <TextView style="@style/Body" android:text="@string/limits_text" />
+            <TextView android:id="@+id/limits" style="@style/Action" android:text="@string/limits_action" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/autostart_card" style="@style/Card">
+            <TextView style="@style/Heading" android:text="@string/autostart_title" />
+            <TextView style="@style/Body" android:text="@string/autostart_text" />
+            <TextView android:id="@+id/autostart" style="@style/Action" android:text="@string/autostart_action" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Heading" android:text="@string/about_title" />
+            <TextView style="@style/Body" android:text="@string/about_text" />
+            <TextView style="@style/Heading" android:layout_marginTop="16dp" android:text="@string/privacy_title" />
+            <TextView style="@style/Body" android:text="@string/privacy_text" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

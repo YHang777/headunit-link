@@ -17,8 +17,8 @@ android {
         minSdk = 29
         // Not higher: from 26 on, Android no longer delivers Android Auto's "connected" broadcast to a closed app.
         targetSdk = 25
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
     if (key.containsKey("storeFile")) signingConfigs.create("release") {
         storeFile = file(key.getProperty("storeFile"))
