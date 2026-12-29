@@ -1,0 +1,68 @@
+package com.headunitlink
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.IOException
+import java.net.InetAddress
+import java.net.Socket
+
+class LinkTest {
+    private fun song(seconds: Double, words: String?) = JSONObject().put("duration", seconds).put("syncedLyrics", words ?: JSONObject.NULL)
+
+    @Test fun `keeps the closest timed recording`() {
+        val all = JSONArray(listOf(song(100.0, "a"), song(201.0, null), song(210.0, "b")))
+        assertEquals("b", LyricsLookup.closest(all, 200).getString("synced"))
+        assertEquals("a", LyricsLookup.closest(all, 0).getString("synced"))
+        assertFalse(LyricsLookup.closest(JSONArray(), 200).has("synced"))
+    }
+
+    @Test fun `only near addresses are served`() {
+        for (near in listOf("127.0.0.1", "192.168.49.1", "10.0.0.5", "fe80::1")) assertTrue(near, LinkServer.isNear(InetAddress.getByName(near)))
+        for (far in listOf("8.8.8.8", "2001:4860:4860::8888")) assertFalse(far, LinkServer.isNear(InetAddress.getByName(far)))
+    }
+
+    private fun withServer(allowed: Boolean = true, check: (LinkServer, () -> Socket, (Int) -> Unit) -> Unit) {
+        var level = 54
+        val server = LinkServer(0, { allowed }, { level }, { title, _, seconds ->
+            if (title == "bad") throw IOException("x")
+            JSONObject().put("duration", seconds.toDouble()).put("synced", "[00:01.00]$title")
+        }, { })
+        val port = server.start()
+        try { check(server, { Socket("127.0.0.1", port).apply { soTimeout = 3000 } }, { level = it }) } finally { server.stop() }
+    }
+
+    @Test fun `sends battery and answers requests`() = withServer { server, connect, setLevel ->
+        connect().use { socket ->
+            val lines = socket.getInputStream().bufferedReader()
+            assertEquals(54, JSONObject(lines.readLine()).getInt("battery"))
+            setLevel(53); server.sendBattery()
+            assertEquals(53, JSONObject(lines.readLine()).getInt("battery"))
+            socket.getOutputStream().write("{\"id\":7,\"title\":\"晴天\",\"seconds\":260}\n".toByteArray())
+            val reply = JSONObject(lines.readLine())
+            assertEquals(7, reply.getInt("id")); assertEquals("[00:01.00]晴天", reply.getString("synced"))
+            socket.getOutputStream().write("{\"id\":8,\"title\":\"bad\"}\n".toByteArray())
+            assertEquals("IOException", JSONObject(lines.readLine()).getString("error"))
+        }
+    }
+
+    @Test fun `a new connection replaces the old and strangers are closed`() {
+        withServer { _, connect, _ ->
+            connect().use { old -> old.getInputStream().bufferedReader().readLine()
+                connect().use { new ->
+                    assertNotNull(new.getInputStream().bufferedReader().readLine())
+                    assertTrue(try { old.getInputStream().read() < 0 } catch (_: java.net.SocketException) { true })
+                }
+            }
+        }
+        withServer(allowed = false) { _, connect, _ ->
+            connect().use { assertTrue(try { it.getInputStream().read() < 0 } catch (_: java.net.SocketException) { true }) }
+        }
+    }
+
+    @Test fun `overlong lines end the connection`() {
+        assertNull(LinkServer.readLine(ByteArray(10_000) { 'a'.code.toByte() }.inputStream()))
+        assertEquals("ab", LinkServer.readLine("ab\ncd".byteInputStream()))
+    }
+}
