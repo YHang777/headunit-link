@@ -20,6 +20,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
+import com.headunitlink.lyrics.SimplifiedChinese
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -52,8 +53,8 @@ class LinkService : Service() {
         val filter = IntentFilter(CarState.CHANGED)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(carReceiver, filter, RECEIVER_EXPORTED)
         else registerReceiver(carReceiver, filter)
-        val lookup = LyricsLookup { url -> internet().openConnection(url) }
-        server = LinkServer(PORT, { CarState.isProjecting(this) }, ::battery, lookup::find, lookup::fetch) { on -> main.post { connected(on) } }
+        val lookup = LyricsLookup({ SimplifiedChinese.get(this).convert(it) }) { url -> internet().openConnection(url) }
+        server = LinkServer(PORT, { CarState.isProjecting(this) }, ::battery, lookup::find, lookup::fetch, lookup::search) { on -> main.post { connected(on) } }
         try {
             server?.start()
             show(R.string.status_waiting)

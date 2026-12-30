@@ -54,7 +54,13 @@ class LinkTest {
         val server = LinkServer(0, { allowed }, { level }, { title, _, seconds, _ ->
             if (title == "bad") throw IOException("x")
             JSONObject().put("duration", seconds.toDouble()).put("synced", "[00:01.00]$title")
-        }, { JSONObject().put("status", 200).put("body", it) }, { })
+        }, { JSONObject().put("status", 200).put("body", it) }, { title, _, _, wanted ->
+            when (title) {
+                "slow" -> { while (wanted()) Thread.sleep(5); throw java.util.concurrent.CancellationException() }
+                "unsure" -> throw com.headunitlink.lyrics.LyricsSearch.Unsure(IOException("429"))
+                else -> JSONObject().put("found", title != "none").put("words", "[00:01.00]$title")
+            }
+        }, { })
         val port = server.start()
         try { check(server, { Socket("127.0.0.1", port).apply { soTimeout = 3000 } }, { level = it }) } finally { server.stop() }
     }
@@ -72,6 +78,23 @@ class LinkTest {
             assertEquals("u", JSONObject(lines.readLine()).getString("body"))
             socket.getOutputStream().write("{\"id\":8,\"title\":\"bad\"}\n".toByteArray())
             assertEquals("IOException", JSONObject(lines.readLine()).getString("error"))
+        }
+    }
+
+    @Test fun `searches for the car and drops skipped songs`() = withServer { _, connect, _ ->
+        connect().use { socket ->
+            val lines = socket.getInputStream().bufferedReader()
+            lines.readLine()
+            fun ask(id: Int, title: String, kind: String = "now") = socket.getOutputStream().write("{\"id\":$id,\"search\":\"$kind\",\"title\":\"$title\"}\n".toByteArray())
+            for (id in 1..6) ask(id, "slow") // More than there are threads.
+            ask(7, "晴天")
+            val replies = (1..7).map { JSONObject(lines.readLine()) }.associateBy { it.getInt("id") }
+            assertEquals("[00:01.00]晴天", replies[7]!!.getString("words"))
+            for (id in 1..6) assertTrue(replies[id]!!.has("error"))
+            ask(8, "none"); assertFalse(JSONObject(lines.readLine()).getBoolean("found"))
+            ask(9, "unsure"); assertTrue(JSONObject(lines.readLine()).getBoolean("unsure"))
+            ask(10, "x", "later"); ask(11, "y")
+            assertEquals(setOf("[00:01.00]x", "[00:01.00]y"), (1..2).map { JSONObject(lines.readLine()).getString("words") }.toSet())
         }
     }
 

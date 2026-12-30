@@ -3,8 +3,9 @@
 A small Android app for the phone. While Android Auto is on the car screen, it sends two things to
 [Open Headunit](https://github.com/YHang777/open-headunit) in the car:
 
-- **the exact battery level**, shown as a number beside Android Auto's battery icon
-- **timed song lyrics**, looked up with the phone's own internet
+- **the exact battery level**, shown as a number in Android Auto's bar
+- **timed song lyrics**, found with the phone's own internet. The phone does the whole search and sends only the
+  words, which keeps slow headunits fast
 
 It uses the connection wireless Android Auto already has, so the headunit needs no internet and the phone
 needs no hotspot.
@@ -17,8 +18,8 @@ needs no hotspot.
 ## What you need
 
 - A phone with Android 10 or newer
-- [Open Headunit from this fork](https://github.com/YHang777/open-headunit), `4.2.3-musicbuffer4` or newer, on
-  the headunit. The original Open Headunit does not have the receiving side.
+- [Open Headunit from this fork](https://github.com/YHang777/open-headunit), `4.2.3-musicbuffer8` or newer, on
+  the headunit. Older versions of the fork work too, with more to do for the headunit. The original Open Headunit does not have the receiving side.
 - Android Auto over Wi-Fi. Over a USB cable the headunit has no network route to the phone.
 
 ## Set up
@@ -62,13 +63,14 @@ object per line:
 
 ```
 phone → car   {"battery":84}
-car → phone   {"id":1,"url":"https://lrclib.net/api/search?track_name=Yellow"}
-phone → car   {"id":1,"status":200,"body":"…"}
+car → phone   {"id":1,"search":"now","title":"Yellow","artist":"Coldplay","seconds":266}
+phone → car   {"id":1,"found":true,"words":"[00:33.20]…"}
 ```
 
-The battery level is sent on connecting, on every change, and once a minute. The phone only fetches
-pages from the lyrics sites. A status other than 200 means the site refused the page; `error` means it could not be
-reached and can be tried again.
+The battery level is sent on connecting, on every change, and once a minute. The phone does the
+whole search, as headunits are slow. `found` is false when no site has the song; `error` means the sites could not be
+reached and can be asked again. For older versions of Open Headunit the phone also fetches single pages, from the
+lyrics sites only.
 
 ### Why an old target version
 

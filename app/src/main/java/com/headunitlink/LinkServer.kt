@@ -1,5 +1,6 @@
 package com.headunitlink
 
+import com.headunitlink.lyrics.LyricsSearch
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
@@ -12,9 +13,11 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Waits for the headunit, one at a time; a newer connection replaces an older one. One JSON object per
- * line: {"battery":54} out, now and on every change; {"id":1,"url":..} in, answered with the same id,
- * "status" and "body". Older headunits send {"id":1,"title":..,"artist":..,"seconds":..} in,
- * with "source":"netease" to ask there instead of LRCLIB, answered with the same id.
+ * line: {"battery":54} out, now and on every change; {"id":1,"search":"now","title":..,"artist":..,"seconds":..}
+ * in, answered with the same id, "found" and "words", or "error" and "unsure". A search for "now" drops the one
+ * before it, as that song was skipped; one for "later" is for a song that played without internet.
+ * Older headunits send {"id":1,"url":..}, answered with "status" and "body", or the title without "search",
+ * with "source":"netease" to ask there instead of LRCLIB.
  */
 class LinkServer(
     private val port: Int,
@@ -22,9 +25,11 @@ class LinkServer(
     private val battery: () -> Int?,
     private val lookUp: (String, String, Int, String) -> JSONObject,
     private val fetch: (String) -> JSONObject,
+    private val search: (String, String, Int, () -> Boolean) -> JSONObject,
     private val onClient: (Boolean) -> Unit
 ) {
-    private val work = Executors.newScheduledThreadPool(2)
+    private val work = Executors.newScheduledThreadPool(4)
+    @Volatile private var searching = 0
     @Volatile private var server: ServerSocket? = null
     @Volatile private var client: Socket? = null
 
@@ -64,6 +69,7 @@ class LinkServer(
             while (true) {
                 val line = readLine(input) ?: break
                 val request = try { JSONObject(line) } catch (_: JSONException) { break }
+                if (request.optString("search") == "now") searching = request.optInt("id")
                 if (request.has("id")) work.execute { answer(socket, request) }
             }
         } catch (_: IOException) {
@@ -75,11 +81,17 @@ class LinkServer(
 
     private fun answer(socket: Socket, request: JSONObject) {
         val reply = try {
-            if (request.has("url")) fetch(request.getString("url"))
+            if (request.has("search")) {
+                val id = request.optInt("id")
+                val now = request.optString("search") == "now"
+                search(request.optString("title"), request.optString("artist"), request.optInt("seconds")) {
+                    !socket.isClosed && (!now || searching == id)
+                }
+            } else if (request.has("url")) fetch(request.getString("url"))
             else lookUp(request.optString("title"), request.optString("artist"), request.optInt("seconds"),
                 request.optString("source"))
         } catch (e: Exception) {
-            JSONObject().put("error", e.javaClass.simpleName)
+            JSONObject().put("error", e.javaClass.simpleName).put("unsure", e is LyricsSearch.Unsure)
         }
         send(socket, reply.put("id", request.optInt("id")))
     }
