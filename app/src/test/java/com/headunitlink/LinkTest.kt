@@ -18,6 +18,25 @@ class LinkTest {
         assertFalse(LyricsLookup.closest(JSONArray(), 200).has("synced"))
     }
 
+    private fun netEase(vararg songs: Triple<String, String, Double>) = JSONObject().put("result", JSONObject().put("songs",
+        JSONArray(songs.mapIndexed { i, (name, singer, seconds) -> JSONObject().put("id", i).put("name", name)
+            .put("duration", (seconds * 1000).toLong()).put("artists", JSONArray().put(JSONObject().put("name", singer))) })))
+
+    @Test fun `netease results must be the same song`() {
+        val answer = netEase(Triple("新地球", "林俊杰", 285.0), Triple("明日坐标", "别人", 270.0), Triple("明日坐标 (Live)", "林俊杰", 281.0), Triple("明日坐标", "某人", 285.5))
+        assertEquals(listOf(3L, 2L), NetEase.matches(answer, "明日坐标", "林俊杰", 285).map { it.id })
+        assertEquals(listOf(2L), NetEase.matches(answer, "明日坐标", "林俊杰", 0).map { it.id })
+        assertEquals(1, NetEase.matches(netEase(Triple("泡沫", "G.E.M.邓紫棋", 258.0)), "泡沫", "邓紫棋", 260).size)
+        assertTrue(NetEase.matches(JSONObject(), "x", "y", 1).isEmpty())
+    }
+
+    @Test fun `netease words must be timed`() {
+        fun answer(words: String) = JSONObject().put("lrc", JSONObject().put("lyric", words))
+        assertNotNull(NetEase.words(answer("[00:01.00]词")))
+        for (none in listOf("", "词", "[00:01.00]", "[00:05.00]纯音乐，请欣赏")) assertNull(none, NetEase.words(answer(none)))
+        assertNull(NetEase.words(JSONObject()))
+    }
+
     @Test fun `only near addresses are served`() {
         for (near in listOf("127.0.0.1", "192.168.49.1", "10.0.0.5", "fe80::1")) assertTrue(near, LinkServer.isNear(InetAddress.getByName(near)))
         for (far in listOf("8.8.8.8", "2001:4860:4860::8888")) assertFalse(far, LinkServer.isNear(InetAddress.getByName(far)))
@@ -25,7 +44,7 @@ class LinkTest {
 
     private fun withServer(allowed: Boolean = true, check: (LinkServer, () -> Socket, (Int) -> Unit) -> Unit) {
         var level = 54
-        val server = LinkServer(0, { allowed }, { level }, { title, _, seconds ->
+        val server = LinkServer(0, { allowed }, { level }, { title, _, seconds, _ ->
             if (title == "bad") throw IOException("x")
             JSONObject().put("duration", seconds.toDouble()).put("synced", "[00:01.00]$title")
         }, { })

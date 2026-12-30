@@ -9,29 +9,45 @@ import java.net.URLConnection
 import java.net.URLEncoder
 import kotlin.math.abs
 
-/** Asks LRCLIB for one song and keeps only the recording closest in length. */
+/** Asks LRCLIB, or NetEase when the car says so, for one song and keeps only the recording closest in length. */
 class LyricsLookup(private val open: (URL) -> URLConnection) {
 
-    fun find(title: String, artist: String, seconds: Int): JSONObject {
+    fun find(title: String, artist: String, seconds: Int, source: String): JSONObject {
         if (title.isBlank()) return JSONObject()
+        if (source == NETEASE) return findNetEase(title.take(MAX_TEXT), artist.take(MAX_TEXT), seconds)
         val query = listOf("track_name" to title, "artist_name" to artist).filter { it.second.isNotBlank() }
             .joinToString("&") { "${it.first}=${URLEncoder.encode(it.second.take(MAX_TEXT), "UTF-8")}" }
-        val conn = open(URL("https://lrclib.net/api/search?$query")) as HttpURLConnection
+        return closest(JSONArray(get("https://lrclib.net/api/search?$query") ?: return JSONObject()), seconds)
+    }
+
+    private fun findNetEase(title: String, artist: String, seconds: Int): JSONObject {
+        val answer = JSONObject(get(NetEase.searchUrl(title, artist)) ?: return JSONObject())
+        for (song in NetEase.matches(answer, title, artist, seconds).take(NetEase.MOST_SONGS)) {
+            val words = get(NetEase.lyricsUrl(song))?.let { NetEase.words(JSONObject(it)) } ?: continue
+            return JSONObject().put("duration", song.durationSeconds).put("synced", words)
+        }
+        return JSONObject()
+    }
+
+    /** Null when the site refuses this one question. */
+    private fun get(url: String): String? {
+        val conn = open(URL(url)) as HttpURLConnection
         try {
             conn.connectTimeout = 8000
             conn.readTimeout = 8000
             // Set so the platform default, which names the phone model, is not sent.
             conn.setRequestProperty("User-Agent", "Android")
             val code = conn.responseCode
-            if (code in 400..499 && code != 408 && code != 429) return JSONObject()
+            if (code in 400..499 && code != 408 && code != 429) return null
             if (code != 200) throw IOException("HTTP $code")
-            return closest(JSONArray(conn.inputStream.use { it.reader(Charsets.UTF_8).readText() }), seconds)
+            return conn.inputStream.use { it.reader(Charsets.UTF_8).readText() }
         } finally {
             conn.disconnect()
         }
     }
 
     companion object {
+        const val NETEASE = "netease"
         private const val MAX_TEXT = 200
 
         /** Empty when no result has timed lyrics. */

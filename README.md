@@ -39,14 +39,15 @@ Open the app while Android Auto is connected and look at the first card:
 
 | It says | Meaning |
 |---|---|
-| Connected to the car | The link works. A song without lyrics has no timed lyrics on lrclib.net |
+| Connected to the car | The link works. A song without lyrics has no timed lyrics on lrclib.net or NetEase |
 | Waiting for the car | Open Headunit has not connected. Check its version, and that Lyrics or the battery number is on |
 | Not running | Android Auto is not connected, or the phone blocked the start: see steps 3 and 4 |
 | Could not start | Another app uses port 5291 |
 
 ## Privacy
 
-- Each song's title and artist are sent to [lrclib.net](https://lrclib.net) to find lyrics.
+- Each song's title and artist are sent to [lrclib.net](https://lrclib.net) to find lyrics and, if it has none,
+  to NetEase Cloud Music (music.163.com).
 - The battery level and the lyrics go to the headunit only.
 - There are no accounts, ads or statistics, and nothing is stored except the on/off switch.
 - The app answers only devices on the local network, and only while Android Auto is running. The link itself is not
@@ -62,6 +63,7 @@ object per line:
 ```
 phone → car   {"battery":84}
 car → phone   {"id":1,"title":"Yellow","artist":"Coldplay","seconds":266}
+car → phone   {"id":2,"title":"演员","artist":"薛之谦","seconds":261,"source":"netease"}
 phone → car   {"id":1,"duration":266.0,"synced":"[00:33.20]…"}
 ```
 

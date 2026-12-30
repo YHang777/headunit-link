@@ -13,13 +13,13 @@ import java.util.concurrent.TimeUnit
 /**
  * Waits for the headunit, one at a time; a newer connection replaces an older one. One JSON object per
  * line: {"battery":54} out, now and on every change; {"id":1,"title":..,"artist":..,"seconds":..} in,
- * answered with the same id.
+ * with "source":"netease" to ask there instead of LRCLIB, answered with the same id.
  */
 class LinkServer(
     private val port: Int,
     private val allowed: () -> Boolean,
     private val battery: () -> Int?,
-    private val lookUp: (String, String, Int) -> JSONObject,
+    private val lookUp: (String, String, Int, String) -> JSONObject,
     private val onClient: (Boolean) -> Unit
 ) {
     private val work = Executors.newScheduledThreadPool(2)
@@ -73,7 +73,8 @@ class LinkServer(
 
     private fun answer(socket: Socket, request: JSONObject) {
         val reply = try {
-            lookUp(request.optString("title"), request.optString("artist"), request.optInt("seconds"))
+            lookUp(request.optString("title"), request.optString("artist"), request.optInt("seconds"),
+                request.optString("source"))
         } catch (e: Exception) {
             JSONObject().put("error", e.javaClass.simpleName)
         }
