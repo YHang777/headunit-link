@@ -26,5 +26,5 @@
     <string name="about_title">What it does</string>
     <string name="about_text">Sends this phone\'s battery level and song lyrics to Open Headunit in the car, over the connection Android Auto already uses. No hotspot is needed. It is closed whenever Android Auto is not on the car screen.</string>
     <string name="privacy_title">Privacy</string>
-    <string name="privacy_text">To find lyrics, each song\'s title and artist are sent to lrclib.net and, if it has none, to music.163.com (NetEase). Nothing else leaves the phone, except the battery level to the car.</string>
+    <string name="privacy_text">To find lyrics, each song\'s title and artist are sent to LRCLIB and, if it has none, to NetEase and Kugou. Nothing else leaves the phone, except the battery level to the car.</string>
 </resources>

@@ -12,7 +12,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Waits for the headunit, one at a time; a newer connection replaces an older one. One JSON object per
- * line: {"battery":54} out, now and on every change; {"id":1,"title":..,"artist":..,"seconds":..} in,
+ * line: {"battery":54} out, now and on every change; {"id":1,"url":..} in, answered with the same id,
+ * "status" and "body". Older headunits send {"id":1,"title":..,"artist":..,"seconds":..} in,
  * with "source":"netease" to ask there instead of LRCLIB, answered with the same id.
  */
 class LinkServer(
@@ -20,6 +21,7 @@ class LinkServer(
     private val allowed: () -> Boolean,
     private val battery: () -> Int?,
     private val lookUp: (String, String, Int, String) -> JSONObject,
+    private val fetch: (String) -> JSONObject,
     private val onClient: (Boolean) -> Unit
 ) {
     private val work = Executors.newScheduledThreadPool(2)
@@ -73,7 +75,8 @@ class LinkServer(
 
     private fun answer(socket: Socket, request: JSONObject) {
         val reply = try {
-            lookUp(request.optString("title"), request.optString("artist"), request.optInt("seconds"),
+            if (request.has("url")) fetch(request.getString("url"))
+            else lookUp(request.optString("title"), request.optString("artist"), request.optInt("seconds"),
                 request.optString("source"))
         } catch (e: Exception) {
             JSONObject().put("error", e.javaClass.simpleName)

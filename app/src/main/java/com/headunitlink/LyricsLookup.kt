@@ -12,6 +12,15 @@ import kotlin.math.abs
 /** Asks LRCLIB, or NetEase when the car says so, for one song and keeps only the recording closest in length. */
 class LyricsLookup(private val open: (URL) -> URLConnection) {
 
+    /** A page for the car, which does the searching. Only the lyrics sites: the phone is no way to anywhere else. */
+    fun fetch(address: String): JSONObject {
+        val url = URL(address)
+        if (url.protocol != "https" || url.host !in HOSTS || url.port != -1 || url.userInfo != null) throw IOException("not a lyrics site")
+        val body = get(address) ?: return JSONObject().put("status", 404)
+        return JSONObject().put("status", 200).put("body", body)
+    }
+
+    /** For Open Headunit before musicbuffer7. */
     fun find(title: String, artist: String, seconds: Int, source: String): JSONObject {
         if (title.isBlank()) return JSONObject()
         if (source == NETEASE) return findNetEase(title.take(MAX_TEXT), artist.take(MAX_TEXT), seconds)
@@ -33,6 +42,7 @@ class LyricsLookup(private val open: (URL) -> URLConnection) {
     private fun get(url: String): String? {
         val conn = open(URL(url)) as HttpURLConnection
         try {
+            conn.instanceFollowRedirects = false
             conn.connectTimeout = 8000
             conn.readTimeout = 8000
             // Set so the platform default, which names the phone model, is not sent.
@@ -47,6 +57,7 @@ class LyricsLookup(private val open: (URL) -> URLConnection) {
     }
 
     companion object {
+        val HOSTS = setOf("lrclib.net", "music.163.com", "krcs.kugou.com", "lyrics.kugou.com")
         const val NETEASE = "netease"
         private const val MAX_TEXT = 200
 

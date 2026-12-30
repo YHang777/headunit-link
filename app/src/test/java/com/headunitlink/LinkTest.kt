@@ -37,6 +37,13 @@ class LinkTest {
         assertNull(NetEase.words(JSONObject()))
     }
 
+    @Test fun `the phone fetches from lyrics sites only`() {
+        val lookup = LyricsLookup { throw IOException("opened") }
+        for (bad in listOf("http://lrclib.net/", "https://example.com/", "https://lrclib.net.example.com/", "https://lrclib.net:8443/", "https://lrclib.net@example.com/", "file:///x"))
+            assertEquals(bad, "not a lyrics site", assertThrows(IOException::class.java) { lookup.fetch(bad) }.message)
+        assertEquals("opened", assertThrows(IOException::class.java) { lookup.fetch("https://lrclib.net/api/search?q=x") }.message)
+    }
+
     @Test fun `only near addresses are served`() {
         for (near in listOf("127.0.0.1", "192.168.49.1", "10.0.0.5", "fe80::1")) assertTrue(near, LinkServer.isNear(InetAddress.getByName(near)))
         for (far in listOf("8.8.8.8", "2001:4860:4860::8888")) assertFalse(far, LinkServer.isNear(InetAddress.getByName(far)))
@@ -47,7 +54,7 @@ class LinkTest {
         val server = LinkServer(0, { allowed }, { level }, { title, _, seconds, _ ->
             if (title == "bad") throw IOException("x")
             JSONObject().put("duration", seconds.toDouble()).put("synced", "[00:01.00]$title")
-        }, { })
+        }, { JSONObject().put("status", 200).put("body", it) }, { })
         val port = server.start()
         try { check(server, { Socket("127.0.0.1", port).apply { soTimeout = 3000 } }, { level = it }) } finally { server.stop() }
     }
@@ -61,6 +68,8 @@ class LinkTest {
             socket.getOutputStream().write("{\"id\":7,\"title\":\"晴天\",\"seconds\":260}\n".toByteArray())
             val reply = JSONObject(lines.readLine())
             assertEquals(7, reply.getInt("id")); assertEquals("[00:01.00]晴天", reply.getString("synced"))
+            socket.getOutputStream().write("{\"id\":9,\"url\":\"u\"}\n".toByteArray())
+            assertEquals("u", JSONObject(lines.readLine()).getString("body"))
             socket.getOutputStream().write("{\"id\":8,\"title\":\"bad\"}\n".toByteArray())
             assertEquals("IOException", JSONObject(lines.readLine()).getString("error"))
         }

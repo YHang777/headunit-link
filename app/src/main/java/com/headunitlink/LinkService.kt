@@ -53,7 +53,7 @@ class LinkService : Service() {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(carReceiver, filter, RECEIVER_EXPORTED)
         else registerReceiver(carReceiver, filter)
         val lookup = LyricsLookup { url -> internet().openConnection(url) }
-        server = LinkServer(PORT, { CarState.isProjecting(this) }, ::battery, lookup::find) { on -> main.post { connected(on) } }
+        server = LinkServer(PORT, { CarState.isProjecting(this) }, ::battery, lookup::find, lookup::fetch) { on -> main.post { connected(on) } }
         try {
             server?.start()
             show(R.string.status_waiting)
